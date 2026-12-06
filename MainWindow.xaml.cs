@@ -25,10 +25,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        CardsHost.Children.Add(MakeCard("GPU", "GPU", ("Utilisation", true), ("Température", true), ("VRAM", true), ("Fréquence", false)));
-        CardsHost.Children.Add(MakeCard("CPU", "Processeur", ("Utilisation", true), ("Température", true), ("Fréquence", false), ("Cœurs actifs", false)));
-        CardsHost.Children.Add(MakeCard("RAM", "Mémoire RAM", ("Utilisée", true), ("Disponible", false), ("Total", false), ("Fichier d'échange", false)));
-        CardsHost.Children.Add(MakeCard("Disque", "Disque", ("Activité", true), ("Lecture", false), ("Écriture", false), ("Température", true)));
+        CardsHost.Children.Add(MakeCard("GPU", "GPU", ("Utilisation", true), ("VRAM", true), ("Mémoire partagée", false), ("Pilote", false)));
+        CardsHost.Children.Add(MakeCard("CPU", "Processeur", ("Utilisation", true), ("Fréquence", false), ("Cœurs logiques", false), ("Fréquence de base", false)));
+        CardsHost.Children.Add(MakeCard("RAM", "Mémoire RAM", ("Utilisée", true), ("Disponible", false), ("Total", false), ("Mémoire validée", false)));
+        CardsHost.Children.Add(MakeCard("Disque", "Disque", ("Activité", true), ("Lecture", false), ("Écriture", false), ("Espace utilisé", true)));
         CardsHost.Children.Add(MakeCard("Réseau", "Réseau", ("Ping", false), ("Perte de paquets", false), ("Téléchargement", false), ("Envoi", false)));
         CardsHost.Children.Add(MakeCard("Système", "Système", ("Processus actifs", false), ("Fermables", false), ("Mode d'alimentation", false), ("Mode jeu", false)));
     }
