@@ -1,0 +1,109 @@
+<Window x:Class="RobRunBooster.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rob Run Booster" Width="1100" Height="700" MinWidth="980" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Menu de gauche -->
+        <Border Grid.Column="0" Background="{StaticResource Side}" Padding="14,22">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="Jeu : Rob Run" Style="{StaticResource Label}" Margin="12,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="Rob Run Booster" FontSize="16" FontWeight="Bold" Margin="12,0,0,20"/>
+                    <RadioButton x:Name="NavDash" Content="Tableau de bord" GroupName="nav" IsChecked="True" Style="{StaticResource NavBtn}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavColors" Content="Couleurs" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavCross" Content="Crosshair" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavSettings" Content="Réglages" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" Margin="28,24">
+
+            <!-- PAGE 1 : Tableau de bord -->
+            <Grid x:Name="PageDash">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <RadioButton x:Name="ProfPotato" Content="Potato" GroupName="prof" Style="{StaticResource PillBtn}"/>
+                        <RadioButton x:Name="ProfBalanced" Content="Équilibré" GroupName="prof" IsChecked="True" Style="{StaticResource PillBtn}"/>
+                        <RadioButton x:Name="ProfQuality" Content="Qualité" GroupName="prof" Style="{StaticResource PillBtn}"/>
+                        <Button Content="Booster les FPS" Style="{StaticResource AccentBtn}" Margin="8,0,0,0" Click="Boost_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Tableau de bord" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <UniformGrid x:Name="CardsHost" Grid.Row="1" Rows="3" Columns="2" Margin="0,0,-14,-14"/>
+                <TextBlock x:Name="BoostStatus" Grid.Row="2" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="Choisis un profil puis clique sur « Booster les FPS »."/>
+            </Grid>
+
+            <!-- PAGE 2 : Couleurs -->
+            <StackPanel x:Name="PageColors" Visibility="Collapsed" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock Text="Couleurs d'écran" FontSize="22" FontWeight="Bold" Margin="0,0,0,20"/>
+                <DockPanel><TextBlock x:Name="SatText" DockPanel.Dock="Right" Text="100 %"/><TextBlock Text="Saturation" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="SatSlider" Minimum="0" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="Colors_Changed"/>
+                <DockPanel><TextBlock x:Name="GammaText" DockPanel.Dock="Right" Text="1,00"/><TextBlock Text="Gamma" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="GammaSlider" Minimum="50" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="Colors_Changed"/>
+                <DockPanel><TextBlock x:Name="BriText" DockPanel.Dock="Right" Text="0 %"/><TextBlock Text="Luminosité" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="BriSlider" Minimum="-20" Maximum="20" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="Colors_Changed"/>
+                <DockPanel><TextBlock x:Name="ConText" DockPanel.Dock="Right" Text="100 %"/><TextBlock Text="Contraste" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="ConSlider" Minimum="50" Maximum="150" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,20" ValueChanged="Colors_Changed"/>
+                <Button Content="Réinitialiser" Style="{StaticResource AccentBtn}" HorizontalAlignment="Left" Click="ResetColors_Click"/>
+                <TextBlock x:Name="ColorNote" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,16,0,0"
+                           Text="Marche avec le jeu en mode fenêtré sans bordure. Le plein écran exclusif peut ignorer ces réglages. Les couleurs reviennent à la normale quand tu fermes l'application."/>
+            </StackPanel>
+
+            <!-- PAGE 3 : Crosshair -->
+            <StackPanel x:Name="PageCross" Visibility="Collapsed" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock Text="Crosshair" FontSize="22" FontWeight="Bold" Margin="0,0,0,20"/>
+                <CheckBox x:Name="CrossToggle" Content="Afficher le crosshair au centre de l'écran" Margin="0,0,0,18"
+                          Checked="Cross_Changed" Unchecked="Cross_Changed"/>
+                <TextBlock Text="Forme" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <RadioButton x:Name="ShapeCross" Content="Croix" GroupName="shape" IsChecked="True" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ShapeDot" Content="Point" GroupName="shape" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ShapeRing" Content="Cercle" GroupName="shape" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                </StackPanel>
+                <DockPanel><TextBlock x:Name="SizeText" DockPanel.Dock="Right" Text="32"/><TextBlock Text="Taille" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="CrossSize" Minimum="10" Maximum="80" Value="32" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="CrossSlider_Changed"/>
+                <DockPanel><TextBlock x:Name="ThickText" DockPanel.Dock="Right" Text="2"/><TextBlock Text="Épaisseur" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="CrossThick" Minimum="1" Maximum="6" Value="2" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="CrossSlider_Changed"/>
+                <DockPanel><TextBlock x:Name="OpaText" DockPanel.Dock="Right" Text="100 %"/><TextBlock Text="Opacité" Style="{StaticResource Label}"/></DockPanel>
+                <Slider x:Name="CrossOpacity" Minimum="20" Maximum="100" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,16" ValueChanged="CrossSlider_Changed"/>
+                <TextBlock Text="Couleur" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                <WrapPanel>
+                    <RadioButton x:Name="ColGreen" Content="Vert" Tag="#3DDC97" GroupName="col" IsChecked="True" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ColRed" Content="Rouge" Tag="#FF4D4D" GroupName="col" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ColCyan" Content="Cyan" Tag="#22D3EE" GroupName="col" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ColWhite" Content="Blanc" Tag="#FFFFFF" GroupName="col" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                    <RadioButton x:Name="ColYellow" Content="Jaune" Tag="#FFE14D" GroupName="col" Style="{StaticResource PillBtn}" Checked="Cross_Changed"/>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,16,0,0"
+                           Text="Le crosshair s'affiche seulement si le jeu est en mode fenêtré sans bordure."/>
+            </StackPanel>
+
+            <!-- PAGE 4 : Réglages -->
+            <StackPanel x:Name="PageSettings" Visibility="Collapsed" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock Text="Réglages" FontSize="22" FontWeight="Bold" Margin="0,0,0,20"/>
+                <TextBlock Text="Nom du processus du jeu (sans .exe)" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                <TextBox x:Name="GameBox" Text="RobRun" Background="#2D3340" Foreground="White" BorderBrush="#3D4556" CaretBrush="White" Padding="8,6" Margin="0,0,0,18"/>
+                <TextBlock Text="Applications à fermer avec le profil Potato (séparées par des virgules)" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                <TextBox x:Name="CloseBox" Text="OneDrive, Spotify" Background="#2D3340" Foreground="White" BorderBrush="#3D4556" CaretBrush="White" Padding="8,6" Margin="0,0,0,12"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap"
+                           Text="Pour trouver le nom du jeu : lance-le, ouvre le Gestionnaire des tâches (Ctrl + Maj + Échap), clic droit sur le jeu puis « Accéder aux détails »."/>
+            </StackPanel>
+
+        </Grid>
+    </Grid>
+</Window>
