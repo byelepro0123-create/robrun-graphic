@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RobRunBooster</AssemblyName>
     <RootNamespace>RobRunBooster</RootNamespace>
+<ApplicationIcon>icone-robrun.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
