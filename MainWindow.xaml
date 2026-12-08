@@ -1,7 +1,7 @@
 <Window x:Class="RobRunBooster.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Rob Run Booster" Icon="RobRunBooster.ico" Width="1100" Height="700" MinWidth="980" MinHeight="660"
+        Title="Rob Run Booster"  Width="1100" Height="700" MinWidth="980" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
         FontFamily="Segoe UI" Loaded="Window_Loaded" Closing="Window_Closing">
