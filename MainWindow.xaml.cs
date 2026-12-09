@@ -17,9 +17,10 @@ public partial class MainWindow : Window
     private DispatcherTimer _timer;
     private CrosshairWindow _cross;
     private bool _busy;
+    private bool _syncing;
 
     private const string ColorNoteDefault =
-        "Marche avec le jeu en mode fenêtré sans bordure. Le plein écran exclusif peut ignorer ces réglages. Les couleurs reviennent à la normale quand tu fermes l'application.";
+        "Marche avec le jeu en mode fenêtré sans bordure. Les couleurs reviennent à la normale quand tu fermes l'application.";
 
     public MainWindow()
     {
@@ -33,7 +34,7 @@ public partial class MainWindow : Window
         CardsHost.Children.Add(MakeCard("Système", "Système", ("Processus actifs", false), ("Fermables", false), ("Mode d'alimentation", false), ("Mode jeu", false)));
     }
 
-    // ---------- Construction des cartes ----------
+    // ---------- Construction des cartes du tableau de bord ----------
     private Border MakeCard(string key, string title, params (string label, bool bar)[] stats)
     {
         var nameTb = new TextBlock
@@ -144,20 +145,39 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
         PageDash.Visibility = NavDash.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageBoost.Visibility = NavBoost.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageColors.Visibility = NavColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageCross.Visibility = NavCross.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------- Boost ----------
+    private void Profile_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _syncing) return;
+        var tag = (string)((RadioButton)sender).Tag;
+        _syncing = true;
+        try
+        {
+            RadioButton dash, boost;
+            if (tag == "potato") { dash = DProfPotato; boost = BProfPotato; }
+            else if (tag == "quality") { dash = DProfQuality; boost = BProfQuality; }
+            else { dash = DProfBalanced; boost = BProfBalanced; }
+            dash.IsChecked = true;
+            boost.IsChecked = true;
+
+            TogPower.IsChecked = tag != "quality";
+            TogClose.IsChecked = tag == "potato";
+        }
+        finally { _syncing = false; }
+    }
+
     private void Boost_Click(object sender, RoutedEventArgs e)
     {
-        var profile = ProfPotato.IsChecked == true ? Profile.Potato
-                    : ProfQuality.IsChecked == true ? Profile.Quality
-                    : Profile.Balanced;
         var closeList = ParseList(CloseBox.Text);
+        bool close = TogClose.IsChecked == true;
 
-        if (profile == Profile.Potato)
+        if (close)
         {
             var running = Booster.FindRunning(closeList);
             if (running.Count > 0)
@@ -165,11 +185,13 @@ public partial class MainWindow : Window
                 var answer = MessageBox.Show(
                     "Ces applications vont être fermées :\n\n" + string.Join("\n", running) + "\n\nContinuer ?",
                     "Boost FPS", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (answer != MessageBoxResult.Yes) closeList = Array.Empty<string>();
+                if (answer != MessageBoxResult.Yes) close = false;
             }
         }
 
-        BoostStatus.Text = Booster.Run(profile, GameBox.Text, closeList);
+        var report = Booster.Run(TogPower.IsChecked == true, TogPriority.IsChecked == true, close, GameBox.Text, closeList);
+        BoostStatus.Text = report;
+        BoostStatusDash.Text = report;
     }
 
     // ---------- Couleurs ----------

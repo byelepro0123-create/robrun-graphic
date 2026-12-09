@@ -3,8 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace RobRunBooster.Services;
 
-public enum Profile { Potato, Balanced, Quality }
-
 public static class Booster
 {
     private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
@@ -13,18 +11,18 @@ public static class Booster
     public static List<string> FindRunning(IEnumerable<string> names) =>
         names.Where(n => Process.GetProcessesByName(n).Length > 0).ToList();
 
-    /// <summary>Applique le profil choisi et renvoie un petit compte rendu.</summary>
-    public static string Run(Profile profile, string gameName, IEnumerable<string> closeList)
+    /// <summary>Applique les options choisies et renvoie un petit compte rendu.</summary>
+    public static string Run(bool power, bool priority, bool close, string gameName, IEnumerable<string> closeList)
     {
         var report = new List<string>();
 
-        if (profile != Profile.Quality)
+        if (power)
         {
             var ok = RunPowercfg("/setactive " + HighPerformance).exit == 0;
             report.Add(ok ? "Alimentation : performances élevées" : "Alimentation : changement impossible");
         }
 
-        if (profile == Profile.Potato)
+        if (close)
         {
             int closed = 0;
             foreach (var name in closeList)
@@ -42,7 +40,9 @@ public static class Booster
             report.Add($"{closed} processus fermé(s)");
         }
 
-        report.Add(SetGamePriority(gameName));
+        if (priority) report.Add(SetGamePriority(gameName));
+
+        if (report.Count == 0) return "Aucune option activée : active au moins un interrupteur.";
         return string.Join("  ·  ", report);
     }
 
