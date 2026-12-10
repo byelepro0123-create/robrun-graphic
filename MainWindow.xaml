@@ -62,7 +62,7 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Mes jeux" Margin="0,0,0,10"/>
                             <Button DockPanel.Dock="Bottom" Content="Retirer de la liste" Style="{StaticResource OutlineBtn}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="RemoveGame_Click"/>
-                            <ListBox x:Name="GamesList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13" SelectionChanged="Games_SelectionChanged"/>
+                            <ListBox x:Name="GamesList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13" SelectionChanged="Games_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ListItem}"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate></ListBox.ItemTemplate></ListBox>
                         </DockPanel>
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource CardBorder}" Margin="0,0,0,6">
@@ -72,7 +72,7 @@
                                 <Button Content="Actualiser" Style="{StaticResource OutlineBtn}" Click="RefreshRunning_Click"/>
                                 <Button Content="Ajouter à mes jeux" Style="{StaticResource AccentBtn}" Margin="8,0,0,0" Click="AddGame_Click"/>
                             </StackPanel>
-                            <ListBox x:Name="RunningList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13"/>
+                            <ListBox x:Name="RunningList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ListItem}"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate></ListBox.ItemTemplate></ListBox>
                         </DockPanel>
                     </Border>
                 </Grid>
