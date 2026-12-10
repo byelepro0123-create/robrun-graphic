@@ -1,3 +1,7 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -18,6 +22,15 @@ public partial class MainWindow : Window
     private CrosshairWindow _cross;
     private bool _busy;
     private bool _syncing;
+
+    private readonly ObservableCollection<Game> _games = new();
+    private static readonly string GamesFile = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBoost", "games.json");
+    private static readonly string[] IgnoredProcesses =
+    {
+        "explorer", "ApplicationFrameHost", "TextInputHost", "ShellExperienceHost", "SearchHost",
+        "StartMenuExperienceHost", "SystemSettings", "RobRunBooster", "GameBoost"
+    };
 
     private const string ColorNoteDefault =
         "Marche avec le jeu en mode fenêtré sans bordure. Les couleurs reviennent à la normale quand tu fermes l'application.";
@@ -105,6 +118,12 @@ public partial class MainWindow : Window
     // ---------- Démarrage / arrêt ----------
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        LoadGames();
+        GamesList.ItemsSource = _games;
+        if (_games.Count > 0) GamesList.SelectedIndex = 0;
+        RefreshRunning();
+        ApplySafeMode();
+
         _monitor = new HardwareMonitor();
         await Task.Run(() => _monitor.Start());
 
@@ -128,7 +147,11 @@ public partial class MainWindow : Window
         try
         {
             var list = ParseList(CloseBox.Text);
+            var gameNames = _games.Select(g => g.Process).ToArray();
             var snap = await Task.Run(() => _monitor.Read(list));
+            var running = await Task.Run(() => gameNames.FirstOrDefault(n => Process.GetProcessesByName(n).Length > 0));
+            var detected = running == null ? null : _games.FirstOrDefault(g => g.Process == running);
+            DetectedText.Text = detected == null ? "Aucun jeu détecté" : "Jeu détecté : " + detected.Name;
             foreach (var kv in snap.Values) if (_vals.TryGetValue(kv.Key, out var tb)) tb.Text = kv.Value;
             foreach (var kv in snap.Bars) if (_bars.TryGetValue(kv.Key, out var pb)) pb.Value = kv.Value;
             foreach (var kv in snap.Names) if (_names.TryGetValue(kv.Key, out var tb)) tb.Text = kv.Value;
@@ -145,6 +168,7 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
         PageDash.Visibility = NavDash.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageGames.Visibility = NavGames.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBoost.Visibility = NavBoost.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageColors.Visibility = NavColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageCross.Visibility = NavCross.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -170,6 +194,7 @@ public partial class MainWindow : Window
             TogClose.IsChecked = tag == "potato";
         }
         finally { _syncing = false; }
+        SaveSelectedOptions();
     }
 
     private void Boost_Click(object sender, RoutedEventArgs e)
@@ -189,9 +214,138 @@ public partial class MainWindow : Window
             }
         }
 
-        var report = Booster.Run(TogPower.IsChecked == true, TogPriority.IsChecked == true, close, GameBox.Text, closeList);
+        var report = Booster.Run(TogPower.IsChecked == true, TogPriority.IsChecked == true, close, (GamesList.SelectedItem as Game)?.Process ?? "", closeList);
         BoostStatus.Text = report;
         BoostStatusDash.Text = report;
+    }
+
+    // ---------- Mes jeux ----------
+    private void LoadGames()
+    {
+        try
+        {
+            if (!File.Exists(GamesFile)) return;
+            var list = JsonSerializer.Deserialize<List<Game>>(File.ReadAllText(GamesFile));
+            if (list == null) return;
+            foreach (var g in list) _games.Add(g);
+        }
+        catch { }
+    }
+
+    private void SaveGames()
+    {
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(GamesFile));
+            File.WriteAllText(GamesFile, JsonSerializer.Serialize(_games.ToList(), new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
+    private void RefreshRunning()
+    {
+        var items = new List<ProcessItem>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.MainWindowHandle == IntPtr.Zero || string.IsNullOrWhiteSpace(p.MainWindowTitle)) continue;
+                if (IgnoredProcesses.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) continue;
+                if (!seen.Add(p.ProcessName)) continue;
+                items.Add(new ProcessItem { Name = p.ProcessName, Title = p.MainWindowTitle });
+            }
+            catch { }
+        }
+        RunningList.ItemsSource = items.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private void RefreshRunning_Click(object sender, RoutedEventArgs e) => RefreshRunning();
+
+    private void AddGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (RunningList.SelectedItem is not ProcessItem item) return;
+        if (_games.Any(g => g.Process.Equals(item.Name, StringComparison.OrdinalIgnoreCase))) return;
+
+        var game = new Game
+        {
+            Name = item.Title.Length <= 30 ? item.Title : item.Name,
+            Process = item.Name
+        };
+        _games.Add(game);
+        SaveGames();
+        GamesList.SelectedItem = game;
+    }
+
+    private void RemoveGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (GamesList.SelectedItem is not Game game) return;
+        _games.Remove(game);
+        SaveGames();
+        if (_games.Count > 0) GamesList.SelectedIndex = 0;
+    }
+
+    private void Games_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (GamesList.SelectedItem is not Game g)
+        {
+            CurrentGameText.Text = "Aucun jeu sélectionné : ajoute-en un dans « Mes jeux ».";
+            return;
+        }
+
+        _syncing = true;
+        try
+        {
+            BProfPotato.IsChecked = g.Profile == "potato";
+            BProfQuality.IsChecked = g.Profile == "quality";
+            BProfBalanced.IsChecked = g.Profile != "potato" && g.Profile != "quality";
+            DProfPotato.IsChecked = BProfPotato.IsChecked;
+            DProfQuality.IsChecked = BProfQuality.IsChecked;
+            DProfBalanced.IsChecked = BProfBalanced.IsChecked;
+            TogPower.IsChecked = g.Power;
+            TogPriority.IsChecked = g.Priority && TogSafe.IsChecked != true;
+            TogClose.IsChecked = g.Close;
+        }
+        finally { _syncing = false; }
+        CurrentGameText.Text = "Jeu sélectionné : " + g.Name;
+    }
+
+    private void Opt_Changed(object sender, RoutedEventArgs e) => SaveSelectedOptions();
+
+    private void SaveSelectedOptions()
+    {
+        if (!IsLoaded || _syncing) return;
+        if (GamesList.SelectedItem is not Game g) return;
+        g.Power = TogPower.IsChecked == true;
+        g.Priority = TogPriority.IsChecked == true;
+        g.Close = TogClose.IsChecked == true;
+        g.Profile = BProfPotato.IsChecked == true ? "potato" : BProfQuality.IsChecked == true ? "quality" : "balanced";
+        SaveGames();
+    }
+
+    // ---------- Mode sécurisé ----------
+    private void Safe_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySafeMode();
+    }
+
+    private void ApplySafeMode()
+    {
+        bool safe = TogSafe.IsChecked == true;
+        TogPriority.IsEnabled = !safe;
+        CrossToggle.IsEnabled = !safe;
+        foreach (var s in new[] { SatSlider, GammaSlider, BriSlider, ConSlider }) s.IsEnabled = !safe;
+
+        if (safe)
+        {
+            TogPriority.IsChecked = false;
+            CrossToggle.IsChecked = false;
+            if (SatSlider.Value != 100 || GammaSlider.Value != 100 || BriSlider.Value != 0 || ConSlider.Value != 100)
+                ResetColors_Click(null, null);
+            SaveSelectedOptions();
+        }
     }
 
     // ---------- Couleurs ----------
@@ -245,4 +399,22 @@ public partial class MainWindow : Window
         _cross.Draw(shape, (int)CrossSize.Value, CrossThick.Value, color, CrossOpacity.Value / 100);
         if (!_cross.IsVisible) _cross.Show();
     }
+}
+
+public class Game
+{
+    public string Name { get; set; } = "";
+    public string Process { get; set; } = "";
+    public string Profile { get; set; } = "balanced";
+    public bool Power { get; set; } = true;
+    public bool Priority { get; set; }
+    public bool Close { get; set; }
+    public override string ToString() => Name;
+}
+
+public class ProcessItem
+{
+    public string Name { get; set; } = "";
+    public string Title { get; set; } = "";
+    public override string ToString() => string.IsNullOrWhiteSpace(Title) ? Name : $"{Title}  ({Name})";
 }
