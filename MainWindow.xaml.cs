@@ -49,6 +49,101 @@ public partial class MainWindow : Window
         CardsHost.Children.Add(MakeCard("Disque", "Disque", ("Activité", true), ("Lecture", false), ("Écriture", false), ("Espace utilisé", true)));
         CardsHost.Children.Add(MakeCard("Réseau", "Réseau", ("Ping", false), ("Perte de paquets", false), ("Téléchargement", false), ("Envoi", false)));
         CardsHost.Children.Add(MakeCard("Système", "Système", ("Processus actifs", false), ("Fermables", false), ("Mode d'alimentation", false), ("Mode jeu", false)));
+
+        // Langue : anglais par défaut, puis celle enregistrée
+        Loc.Current = LoadLanguage();
+        foreach (var r in new[] { LangEn, LangFr, LangEs, LangDe, LangIt, LangPt })
+            r.IsChecked = (string)r.Tag == Loc.Current;
+        TranslateUi(this);
+        RefreshDynamicTexts();
+    }
+
+    // ---------- Langue ----------
+    private static readonly string SettingsFile = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBoost", "settings.json");
+
+    private readonly Dictionary<DependencyObject, string> _orig = new();
+    private static readonly HashSet<string> SkipNames = new()
+    {
+        "DetectedText", "CurrentGameText", "BoostStatus", "BoostStatusDash", "ConfirmText", "ColorNote", "CurrentResText"
+    };
+
+    private static string LoadLanguage()
+    {
+        try
+        {
+            if (File.Exists(SettingsFile))
+            {
+                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile));
+                if (s != null && Loc.Languages.Any(l => l.Code == s.Language)) return s.Language;
+            }
+        }
+        catch { }
+        return "en";
+    }
+
+    private static void SaveLanguage(string code)
+    {
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(SettingsFile));
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new AppSettings { Language = code }));
+        }
+        catch { }
+    }
+
+    private void Lang_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        Loc.Current = (string)((RadioButton)sender).Tag;
+        SaveLanguage(Loc.Current);
+        TranslateUi(this);
+        RefreshDynamicTexts();
+        UpdateCross();
+    }
+
+    private void TranslateUi(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is not DependencyObject d) continue;
+            TranslateElement(d);
+            TranslateUi(d);
+        }
+    }
+
+    private void TranslateElement(DependencyObject d)
+    {
+        if (d is FrameworkElement fe && SkipNames.Contains(fe.Name)) return;
+        if (d is TextBlock tb) Retext(tb, tb.Text, t => tb.Text = t);
+        else if (d is ContentControl cc && cc.Content is string s) Retext(cc, s, t => cc.Content = t);
+    }
+
+    private void Retext(DependencyObject d, string current, Action<string> set)
+    {
+        if (!_orig.TryGetValue(d, out var source))
+        {
+            if (!Loc.Has(current)) return;
+            source = current;
+            _orig[d] = source;
+        }
+        set(Loc.T(source));
+    }
+
+    private void UpdateCurrentGameText()
+    {
+        CurrentGameText.Text = GamesList.SelectedItem is Game g
+            ? Loc.T("Jeu sélectionné : ") + g.Name
+            : Loc.T("Aucun jeu sélectionné : ajoute-en un dans « Mes jeux ».");
+    }
+
+    private void RefreshDynamicTexts()
+    {
+        DetectedText.Text = Loc.T("Aucun jeu détecté");
+        UpdateCurrentGameText();
+        BoostStatus.Text = Loc.T("Choisis tes options puis clique sur le bouton.");
+        BoostStatusDash.Text = Loc.T("Choisis un profil puis clique sur « Booster les FPS ».");
+        ColorNote.Text = Loc.T(ColorNoteDefault);
     }
 
     // ---------- Construction des cartes du tableau de bord ----------
@@ -160,8 +255,8 @@ public partial class MainWindow : Window
             var snap = await Task.Run(() => _monitor.Read(list));
             var running = await Task.Run(() => gameNames.FirstOrDefault(n => Process.GetProcessesByName(n).Length > 0));
             var detected = running == null ? null : _games.FirstOrDefault(g => g.Process == running);
-            DetectedText.Text = detected == null ? "Aucun jeu détecté" : "Jeu détecté : " + detected.Name;
-            foreach (var kv in snap.Values) if (_vals.TryGetValue(kv.Key, out var tb)) tb.Text = kv.Value;
+            DetectedText.Text = detected == null ? Loc.T("Aucun jeu détecté") : Loc.T("Jeu détecté : ") + detected.Name;
+            foreach (var kv in snap.Values) if (_vals.TryGetValue(kv.Key, out var tb)) tb.Text = Loc.V(kv.Value);
             foreach (var kv in snap.Bars) if (_bars.TryGetValue(kv.Key, out var pb)) pb.Value = kv.Value;
             foreach (var kv in snap.Names) if (_names.TryGetValue(kv.Key, out var tb)) tb.Text = kv.Value;
         }
@@ -218,7 +313,7 @@ public partial class MainWindow : Window
             if (running.Count > 0)
             {
                 var answer = MessageBox.Show(
-                    "Ces applications vont être fermées :\n\n" + string.Join("\n", running) + "\n\nContinuer ?",
+                    Loc.T("Ces applications vont être fermées :") + "\n\n" + string.Join("\n", running) + "\n\n" + Loc.T("Continuer ?"),
                     "Boost FPS", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes) close = false;
             }
@@ -300,7 +395,7 @@ public partial class MainWindow : Window
         if (!IsLoaded) return;
         if (GamesList.SelectedItem is not Game g)
         {
-            CurrentGameText.Text = "Aucun jeu sélectionné : ajoute-en un dans « Mes jeux ».";
+            UpdateCurrentGameText();
             return;
         }
 
@@ -318,7 +413,7 @@ public partial class MainWindow : Window
             TogClose.IsChecked = g.Close;
         }
         finally { _syncing = false; }
-        CurrentGameText.Text = "Jeu sélectionné : " + g.Name;
+        UpdateCurrentGameText();
     }
 
     private void Opt_Changed(object sender, RoutedEventArgs e) => SaveSelectedOptions();
@@ -338,8 +433,8 @@ public partial class MainWindow : Window
     private void DisableSafe_Click(object sender, RoutedEventArgs e)
     {
         var answer = MessageBox.Show(
-            "Certains anti-triche sanctionnent un crosshair, des couleurs modifiées ou une action sur le processus du jeu. Désactiver le mode sécurisé ?",
-            "Mode sécurisé", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            Loc.T("Certains anti-triche sanctionnent un crosshair, des couleurs modifiées ou une action sur le processus du jeu. Désactiver le mode sécurisé ?"),
+            Loc.T("Mode sécurisé"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Yes) TogSafe.IsChecked = false;
     }
 
@@ -381,7 +476,7 @@ public partial class MainWindow : Window
 
         bool a = ColorService.SetEffect(SatSlider.Value / 100, BriSlider.Value / 100, ConSlider.Value / 100);
         bool b = ColorService.SetRamp(GammaSlider.Value / 100, 0, 1);
-        ColorNote.Text = (a && b) ? ColorNoteDefault : "Windows a refusé un des réglages (valeur trop extrême ?).";
+        ColorNote.Text = Loc.T((a && b) ? ColorNoteDefault : "Windows a refusé un des réglages (valeur trop extrême ?).");
     }
 
     private void ResetColors_Click(object sender, RoutedEventArgs e)
@@ -412,14 +507,14 @@ public partial class MainWindow : Window
 
         if (!ResolutionService.Apply(mode, out var error))
         {
-            MessageBox.Show("Windows a refusé ce mode : " + error, "Résolution", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("Windows a refusé ce mode : ") + error, Loc.T("Résolution"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         _previousMode = current;
         CurrentResText.Text = mode.ToString();
         _revertLeft = 15;
-        ConfirmText.Text = $"Résolution changée. Garder ce réglage ? Retour automatique dans {_revertLeft} s.";
+        ConfirmText.Text = string.Format(Loc.T("Résolution changée. Garder ce réglage ? Retour automatique dans {0} s."), _revertLeft);
         ConfirmBanner.Visibility = Visibility.Visible;
 
         _revertTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -432,7 +527,7 @@ public partial class MainWindow : Window
     {
         _revertLeft--;
         if (_revertLeft <= 0) { RevertRes(); return; }
-        ConfirmText.Text = $"Résolution changée. Garder ce réglage ? Retour automatique dans {_revertLeft} s.";
+        ConfirmText.Text = string.Format(Loc.T("Résolution changée. Garder ce réglage ? Retour automatique dans {0} s."), _revertLeft);
     }
 
     private void KeepRes_Click(object sender, RoutedEventArgs e)
@@ -458,7 +553,7 @@ public partial class MainWindow : Window
         ConfirmBanner.Visibility = Visibility.Collapsed;
         if (_originalMode == null) return;
         if (!ResolutionService.Apply(_originalMode, out var error))
-            MessageBox.Show("Windows a refusé ce mode : " + error, "Résolution", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("Windows a refusé ce mode : ") + error, Loc.T("Résolution"), MessageBoxButton.OK, MessageBoxImage.Warning);
         var cur = ResolutionService.GetCurrent();
         CurrentResText.Text = cur == null ? "—" : cur.ToString();
     }
@@ -497,8 +592,8 @@ public partial class MainWindow : Window
         SizeText.Text = $"{CrossSize.Value:0}";
         GapText.Text = $"{CrossGap.Value:0}";
         ThickText.Text = $"{CrossThick.Value:0}";
-        OutText.Text = CrossOutline.Value == 0 ? "aucun" : $"{CrossOutline.Value:0}";
-        DotText.Text = CrossDot.Value == 0 ? "aucun" : $"{CrossDot.Value:0}";
+        OutText.Text = CrossOutline.Value == 0 ? Loc.T("aucun") : $"{CrossOutline.Value:0}";
+        DotText.Text = CrossDot.Value == 0 ? Loc.T("aucun") : $"{CrossDot.Value:0}";
         RText.Text = $"{ColR.Value:0}";
         GText.Text = $"{ColG.Value:0}";
         BText.Text = $"{ColB.Value:0}";
@@ -567,7 +662,7 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choisis une capture d'écran de ton jeu",
+            Title = Loc.T("Choisis une capture d'écran de ton jeu"),
             Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp"
         };
         if (dlg.ShowDialog() != true) return;
@@ -585,7 +680,7 @@ public partial class MainWindow : Window
         }
         catch
         {
-            MessageBox.Show("Impossible de charger cette image.", "Aperçu", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("Impossible de charger cette image."), Loc.T("Aperçu"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }
@@ -606,4 +701,9 @@ public class ProcessItem
     public string Name { get; set; } = "";
     public string Title { get; set; } = "";
     public override string ToString() => string.IsNullOrWhiteSpace(Title) ? Name : $"{Title}  ({Name})";
+}
+
+public class AppSettings
+{
+    public string Language { get; set; } = "en";
 }

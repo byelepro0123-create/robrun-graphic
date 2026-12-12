@@ -19,7 +19,7 @@ public static class Booster
         if (power)
         {
             var ok = RunPowercfg("/setactive " + HighPerformance).exit == 0;
-            report.Add(ok ? "Alimentation : performances élevées" : "Alimentation : changement impossible");
+            report.Add(Loc.T(ok ? "Alimentation : performances élevées" : "Alimentation : changement impossible"));
         }
 
         if (close)
@@ -37,26 +37,26 @@ public static class Booster
                     catch { }
                 }
             }
-            report.Add($"{closed} processus fermé(s)");
+            report.Add(string.Format(Loc.T("{0} processus fermé(s)"), closed));
         }
 
         if (priority) report.Add(SetGamePriority(gameName));
 
-        if (report.Count == 0) return "Aucune option activée : active au moins un interrupteur.";
+        if (report.Count == 0) return Loc.T("Aucune option activée : active au moins un interrupteur.");
         return string.Join("  ·  ", report);
     }
 
     private static string SetGamePriority(string gameName)
     {
-        if (string.IsNullOrWhiteSpace(gameName)) return "Jeu : indique son nom dans Réglages";
+        if (string.IsNullOrWhiteSpace(gameName)) return Loc.T("Jeu : indique son nom dans Réglages");
         var procs = Process.GetProcessesByName(gameName.Trim());
-        if (procs.Length == 0) return "Jeu non lancé : lance-le puis reclique sur Boost";
+        if (procs.Length == 0) return Loc.T("Jeu non lancé : lance-le puis reclique sur Boost");
         int n = 0;
         foreach (var p in procs)
         {
             try { p.PriorityClass = ProcessPriorityClass.High; n++; } catch { }
         }
-        return $"Priorité du jeu : haute ({n})";
+        return string.Format(Loc.T("Priorité du jeu : haute ({0})"), n);
     }
 
     public static string GetPowerPlanName()
