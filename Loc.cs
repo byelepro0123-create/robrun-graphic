@@ -160,6 +160,31 @@ public static class Loc
         ["Jeu : indique son nom dans Réglages"] = new[] { "Game: set its name in Settings", "Juego: indica su nombre en Ajustes", "Spiel: Gib den Namen in den Einstellungen an", "Gioco: indica il nome in Impostazioni", "Jogo: indica o nome em Definições" },
         ["Jeu non lancé : lance-le puis reclique sur Boost"] = new[] { "Game not running: launch it, then click Boost again", "Juego no iniciado: ábrelo y vuelve a pulsar Boost", "Spiel läuft nicht: Starte es und klicke erneut auf Boost", "Gioco non avviato: avvialo e premi di nuovo Boost", "Jogo não iniciado: abre-o e clica de novo em Boost" },
         ["Priorité du jeu : haute ({0})"] = new[] { "Game priority: high ({0})", "Prioridad del juego: alta ({0})", "Spielpriorität: hoch ({0})", "Priorità del gioco: alta ({0})", "Prioridade do jogo: alta ({0})" },
+        ["Processus"] = new[] { "Processes", "Procesos", "Prozesse", "Processi", "Processos" },
+        ["Les programmes qui consomment le plus de mémoire. Coche ceux que tu veux fermer avant de jouer."] = new[] { "The programs using the most memory. Tick the ones you want to close before playing.", "Los programas que más memoria consumen. Marca los que quieras cerrar antes de jugar.", "Die Programme mit dem höchsten Speicherverbrauch. Hake an, was du vor dem Spielen schließen willst.", "I programmi che usano più memoria. Seleziona quelli da chiudere prima di giocare.", "Os programas que consomem mais memória. Assinala os que queres fechar antes de jogar." },
+        ["Fermer la sélection"] = new[] { "Close selection", "Cerrar la selección", "Auswahl schließen", "Chiudi la selezione", "Fechar a seleção" },
+        ["Mode jeu de Windows"] = new[] { "Windows Game Mode", "Modo juego de Windows", "Windows-Spielmodus", "Modalità Gioco di Windows", "Modo de Jogo do Windows" },
+        ["Active le mode jeu, qui limite les tâches en arrière-plan"] = new[] { "Turns on Game Mode, which limits background tasks", "Activa el modo juego, que limita las tareas en segundo plano", "Aktiviert den Spielmodus, der Hintergrundaufgaben begrenzt", "Attiva la modalità Gioco, che limita le attività in background", "Ativa o modo de jogo, que limita as tarefas em segundo plano" },
+        ["Désactiver l'enregistrement en arrière-plan"] = new[] { "Turn off background recording", "Desactivar la grabación en segundo plano", "Hintergrundaufzeichnung deaktivieren", "Disattiva la registrazione in background", "Desativar a gravação em segundo plano" },
+        ["Coupe la capture vidéo de la Xbox Game Bar"] = new[] { "Stops the Xbox Game Bar video capture", "Detiene la captura de vídeo de la Xbox Game Bar", "Stoppt die Videoaufnahme der Xbox Game Bar", "Interrompe l'acquisizione video della Xbox Game Bar", "Para a captura de vídeo da Xbox Game Bar" },
+        ["Réduire les effets visuels"] = new[] { "Reduce visual effects", "Reducir los efectos visuales", "Visuelle Effekte reduzieren", "Riduci gli effetti visivi", "Reduzir os efeitos visuais" },
+        ["Coupe la transparence et les animations de Windows, rétablies à la fin du jeu"] = new[] { "Turns off Windows transparency and animations, restored when the game ends", "Desactiva la transparencia y las animaciones de Windows, se restablecen al terminar el juego", "Schaltet Transparenz und Animationen von Windows aus, nach dem Spiel wiederhergestellt", "Disattiva trasparenza e animazioni di Windows, ripristinate a fine gioco", "Desativa a transparência e as animações do Windows, repostas no fim do jogo" },
+        ["Résolution du jeu"] = new[] { "Game resolution", "Resolución del juego", "Spielauflösung", "Risoluzione del gioco", "Resolução do jogo" },
+        ["Résolution choisie : {0}"] = new[] { "Chosen resolution: {0}", "Resolución elegida: {0}", "Gewählte Auflösung: {0}", "Risoluzione scelta: {0}", "Resolução escolhida: {0}" },
+        ["Aucune résolution choisie : va dans la page Résolution."] = new[] { "No resolution chosen: go to the Resolution page.", "Ninguna resolución elegida: ve a la página Resolución.", "Keine Auflösung gewählt: Gehe zur Seite Auflösung.", "Nessuna risoluzione scelta: vai alla pagina Risoluzione.", "Nenhuma resolução escolhida: vai à página Resolução." },
+        ["Réglages Windows"] = new[] { "Windows settings", "Ajustes de Windows", "Windows-Einstellungen", "Impostazioni di Windows", "Definições do Windows" },
+        ["Remet le mode jeu, l'enregistrement et les effets comme avant"] = new[] { "Puts Game Mode, recording and effects back as they were", "Restaura el modo juego, la grabación y los efectos como estaban", "Setzt Spielmodus, Aufzeichnung und Effekte auf den vorherigen Stand zurück", "Ripristina modalità Gioco, registrazione ed effetti come prima", "Repõe o modo de jogo, a gravação e os efeitos como estavam" },
+        ["Rétablir"] = new[] { "Restore", "Restablecer", "Wiederherstellen", "Ripristina", "Repor" },
+        ["Utiliser pour le jeu sélectionné"] = new[] { "Use for the selected game", "Usar para el juego seleccionado", "Für das ausgewählte Spiel verwenden", "Usa per il gioco selezionato", "Usar para o jogo selecionado" },
+        ["Résolution enregistrée pour ce jeu : {0}"] = new[] { "Resolution saved for this game: {0}", "Resolución guardada para este juego: {0}", "Auflösung für dieses Spiel gespeichert: {0}", "Risoluzione salvata per questo gioco: {0}", "Resolução guardada para este jogo: {0}" },
+        ["Choisis d'abord un jeu dans « Mes jeux »."] = new[] { "First choose a game in “My games”.", "Primero elige un juego en «Mis juegos».", "Wähle zuerst ein Spiel unter „Meine Spiele“.", "Prima scegli un gioco in «I miei giochi».", "Primeiro escolhe um jogo em «Os meus jogos»." },
+        ["Ton PC est sur batterie : Windows bride ses performances. Branche le chargeur pour de meilleurs FPS."] = new[] { "Your PC is on battery: Windows limits its performance. Plug in the charger for better FPS.", "Tu PC funciona con batería: Windows limita su rendimiento. Conecta el cargador para más FPS.", "Dein PC läuft im Akkubetrieb: Windows drosselt die Leistung. Schließe das Ladegerät für mehr FPS an.", "Il PC è a batteria: Windows limita le prestazioni. Collega il caricabatterie per più FPS.", "O teu PC está a bateria: o Windows limita o desempenho. Liga o carregador para mais FPS." },
+        ["Mode jeu de Windows : activé"] = new[] { "Windows Game Mode: on", "Modo juego de Windows: activado", "Windows-Spielmodus: ein", "Modalità Gioco di Windows: attiva", "Modo de Jogo do Windows: ativado" },
+        ["Enregistrement en arrière-plan : désactivé"] = new[] { "Background recording: off", "Grabación en segundo plano: desactivada", "Hintergrundaufzeichnung: aus", "Registrazione in background: disattivata", "Gravação em segundo plano: desativada" },
+        ["Effets visuels : réduits"] = new[] { "Visual effects: reduced", "Efectos visuales: reducidos", "Visuelle Effekte: reduziert", "Effetti visivi: ridotti", "Efeitos visuais: reduzidos" },
+        ["Résolution : {0}"] = new[] { "Resolution: {0}", "Resolución: {0}", "Auflösung: {0}", "Risoluzione: {0}", "Resolução: {0}" },
+        ["Résolution : changement refusé"] = new[] { "Resolution: change refused", "Resolución: cambio rechazado", "Auflösung: Änderung abgelehnt", "Risoluzione: modifica rifiutata", "Resolução: alteração recusada" },
+        ["Réglages Windows remis comme avant"] = new[] { "Windows settings restored", "Ajustes de Windows restaurados", "Windows-Einstellungen wiederhergestellt", "Impostazioni di Windows ripristinate", "Definições do Windows repostas" },
     };
 
     public static bool Has(string fr) => Table.ContainsKey(fr);
@@ -180,7 +205,7 @@ public static class Loc
     public static string V(string value)
     {
         var t = T(value);
-        if (Current != "fr") t = t.Replace(" Go", " GB").Replace(" Mo/s", " MB/s");
+        if (Current != "fr") t = t.Replace(" Go", " GB").Replace(" Mo/s", " MB/s").Replace(" Mo", " MB");
         return t;
     }
 }

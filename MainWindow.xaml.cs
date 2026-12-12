@@ -27,6 +27,18 @@ public partial class MainWindow : Window
     private DispatcherTimer _revertTimer;
     private int _revertLeft;
 
+    private DisplayMode _resBeforeBoost;
+    private bool _boostChangedRes, _fxApplied, _watchGame, _gameSeen;
+    private static readonly string[] ProtectedProcesses =
+    {
+        "System", "Idle", "Registry", "smss", "csrss", "wininit", "services", "lsass", "svchost", "dwm", "explorer", "winlogon",
+        "fontdrvhost", "sihost", "ctfmon", "RuntimeBroker", "taskhostw", "SearchHost", "StartMenuExperienceHost", "ShellExperienceHost",
+        "TextInputHost", "ApplicationFrameHost", "MsMpEng", "SecurityHealthSystray", "conhost", "audiodg", "spoolsv", "MemCompression",
+        "NVDisplay.Container", "AMDRSServ", "atiesrxx", "RobRunBooster", "GameBoost", "GameBar", "GameBarPresenceWriter",
+        "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "EasyAntiCheat", "EasyAntiCheat_EOS",
+        "BEService", "vgc", "vgtray", "RiotClientServices", "Battle.net", "Agent", "upc", "EADesktop", "EABackgroundService"
+    };
+
     private readonly ObservableCollection<Game> _games = new();
     private static readonly string GamesFile = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBoost", "games.json");
@@ -65,7 +77,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<DependencyObject, string> _orig = new();
     private static readonly HashSet<string> SkipNames = new()
     {
-        "DetectedText", "CurrentGameText", "BoostStatus", "BoostStatusDash", "ConfirmText", "ColorNote", "CurrentResText"
+        "DetectedText", "CurrentGameText", "BoostStatus", "BoostStatusDash", "ConfirmText", "ColorNote", "CurrentResText", "ResGameText", "HeavyStatus"
     };
 
     private static string LoadLanguage()
@@ -135,6 +147,14 @@ public partial class MainWindow : Window
         CurrentGameText.Text = GamesList.SelectedItem is Game g
             ? Loc.T("Jeu sélectionné : ") + g.Name
             : Loc.T("Aucun jeu sélectionné : ajoute-en un dans « Mes jeux ».");
+        UpdateResGameText();
+    }
+
+    private void UpdateResGameText()
+    {
+        ResGameText.Text = GamesList.SelectedItem is Game g && g.ResW > 0
+            ? string.Format(Loc.T("Résolution choisie : {0}"), $"{g.ResW} × {g.ResH} · {g.ResHz} Hz")
+            : Loc.T("Aucune résolution choisie : va dans la page Résolution.");
     }
 
     private void RefreshDynamicTexts()
@@ -239,6 +259,7 @@ public partial class MainWindow : Window
     {
         _timer?.Stop();
         if (_revertTimer != null && _revertTimer.IsEnabled) RevertRes();
+        if (_boostChangedRes || _fxApplied) RestoreAfterGame();
         _cross?.Close();
         ColorService.Reset();
         _monitor?.Dispose();
@@ -256,6 +277,13 @@ public partial class MainWindow : Window
             var running = await Task.Run(() => gameNames.FirstOrDefault(n => Process.GetProcessesByName(n).Length > 0));
             var detected = running == null ? null : _games.FirstOrDefault(g => g.Process == running);
             DetectedText.Text = detected == null ? Loc.T("Aucun jeu détecté") : Loc.T("Jeu détecté : ") + detected.Name;
+            BatteryBannerDash.Visibility = BatteryBannerBoost.Visibility =
+                SystemParameters.PowerLineStatus == PowerLineStatus.Offline ? Visibility.Visible : Visibility.Collapsed;
+            if (_watchGame)
+            {
+                if (detected != null) _gameSeen = true;
+                else if (_gameSeen) { RestoreAfterGame(); _watchGame = false; }
+            }
             foreach (var kv in snap.Values) if (_vals.TryGetValue(kv.Key, out var tb)) tb.Text = Loc.V(kv.Value);
             foreach (var kv in snap.Bars) if (_bars.TryGetValue(kv.Key, out var pb)) pb.Value = kv.Value;
             foreach (var kv in snap.Names) if (_names.TryGetValue(kv.Key, out var tb)) tb.Text = kv.Value;
@@ -273,6 +301,8 @@ public partial class MainWindow : Window
         if (!IsLoaded) return;
         PageDash.Visibility = NavDash.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageGames.Visibility = NavGames.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageProc.Visibility = NavProc.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (NavProc.IsChecked == true) RefreshHeavy();
         PageBoost.Visibility = NavBoost.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageColors.Visibility = NavColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageRes.Visibility = NavRes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -297,6 +327,9 @@ public partial class MainWindow : Window
 
             TogPower.IsChecked = tag != "quality";
             TogClose.IsChecked = tag == "potato";
+            TogGameMode.IsChecked = tag != "quality";
+            TogDvr.IsChecked = tag == "potato";
+            TogFx.IsChecked = tag == "potato";
         }
         finally { _syncing = false; }
         SaveSelectedOptions();
@@ -319,9 +352,47 @@ public partial class MainWindow : Window
             }
         }
 
-        var report = Booster.Run(TogPower.IsChecked == true, TogPriority.IsChecked == true, close, (GamesList.SelectedItem as Game)?.Process ?? "", closeList);
+        var game = GamesList.SelectedItem as Game;
+        var extra = new List<string>();
+
+        if (TogGameMode.IsChecked == true)
+        {
+            try { GameTweaks.EnableGameMode(); extra.Add(Loc.T("Mode jeu de Windows : activé")); } catch { }
+        }
+        if (TogDvr.IsChecked == true)
+        {
+            try { GameTweaks.DisableBackgroundRecording(); extra.Add(Loc.T("Enregistrement en arrière-plan : désactivé")); } catch { }
+        }
+        if (TogFx.IsChecked == true)
+        {
+            try { GameTweaks.ReduceEffects(); _fxApplied = true; extra.Add(Loc.T("Effets visuels : réduits")); } catch { }
+        }
+        if (TogRes.IsChecked == true && game != null && game.ResW > 0)
+        {
+            var target = new DisplayMode { Width = game.ResW, Height = game.ResH, Hz = game.ResHz, Bpp = 32 };
+            var now = ResolutionService.GetCurrent();
+            if (!target.SameAs(now))
+            {
+                if (ResolutionService.Apply(target, out _))
+                {
+                    if (!_boostChangedRes) _resBeforeBoost = now;
+                    _boostChangedRes = true;
+                    extra.Add(string.Format(Loc.T("Résolution : {0}"), target));
+                    CurrentResText.Text = target.ToString();
+                }
+                else extra.Add(Loc.T("Résolution : changement refusé"));
+            }
+        }
+
+        var core = Booster.Run(TogPower.IsChecked == true, TogPriority.IsChecked == true, close, game?.Process ?? "", closeList);
+        var parts = new List<string>();
+        if (core != Loc.T("Aucune option activée : active au moins un interrupteur.") || extra.Count == 0) parts.Add(core);
+        parts.AddRange(extra);
+        var report = string.Join("  ·  ", parts);
         BoostStatus.Text = report;
         BoostStatusDash.Text = report;
+
+        if (_boostChangedRes || _fxApplied) { _watchGame = true; _gameSeen = false; }
     }
 
     // ---------- Mes jeux ----------
@@ -400,6 +471,10 @@ public partial class MainWindow : Window
             TogPower.IsChecked = g.Power;
             TogPriority.IsChecked = g.Priority && TogSafe.IsChecked != true;
             TogClose.IsChecked = g.Close;
+            TogGameMode.IsChecked = g.GameMode;
+            TogDvr.IsChecked = g.Dvr;
+            TogFx.IsChecked = g.Fx;
+            TogRes.IsChecked = g.ApplyRes;
         }
         finally { _syncing = false; }
         UpdateCurrentGameText();
@@ -414,8 +489,120 @@ public partial class MainWindow : Window
         g.Power = TogPower.IsChecked == true;
         g.Priority = TogPriority.IsChecked == true;
         g.Close = TogClose.IsChecked == true;
+        g.GameMode = TogGameMode.IsChecked == true;
+        g.Dvr = TogDvr.IsChecked == true;
+        g.Fx = TogFx.IsChecked == true;
+        g.ApplyRes = TogRes.IsChecked == true;
         g.Profile = BProfPotato.IsChecked == true ? "potato" : BProfQuality.IsChecked == true ? "quality" : "balanced";
         SaveGames();
+    }
+
+    // ---------- Réglages Windows pendant le jeu ----------
+    private void RestoreAfterGame()
+    {
+        if (_boostChangedRes && _resBeforeBoost != null)
+            ResolutionService.Apply(_resBeforeBoost, out _);
+        _boostChangedRes = false;
+
+        if (_fxApplied)
+        {
+            try { GameTweaks.RestoreEffects(); } catch { }
+            _fxApplied = false;
+        }
+
+        var cur = ResolutionService.GetCurrent();
+        CurrentResText.Text = cur == null ? "—" : cur.ToString();
+    }
+
+    private void RestoreWindows_Click(object sender, RoutedEventArgs e)
+    {
+        try { GameTweaks.RestoreAll(); } catch { }
+        _fxApplied = false;
+        RestoreAfterGame();
+        _watchGame = false;
+        var msg = Loc.T("Réglages Windows remis comme avant");
+        BoostStatus.Text = msg;
+        BoostStatusDash.Text = msg;
+    }
+
+    private void UseResForGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (GamesList.SelectedItem is not Game g)
+        {
+            MessageBox.Show(Loc.T("Choisis d'abord un jeu dans « Mes jeux »."), Loc.T("Résolution"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (ModesList.SelectedItem is not DisplayMode m) return;
+        g.ResW = m.Width;
+        g.ResH = m.Height;
+        g.ResHz = m.Hz;
+        SaveGames();
+        UpdateResGameText();
+        MessageBox.Show(string.Format(Loc.T("Résolution enregistrée pour ce jeu : {0}"), m), Loc.T("Résolution"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // ---------- Processus gourmands ----------
+    private void RefreshHeavy_Click(object sender, RoutedEventArgs e) => RefreshHeavy();
+
+    private void RefreshHeavy()
+    {
+        var me = Process.GetCurrentProcess();
+        var gameName = (GamesList.SelectedItem as Game)?.Process;
+        var totals = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.SessionId == 0 || p.SessionId != me.SessionId || p.Id == me.Id) continue;
+                var name = p.ProcessName;
+                if (ProtectedProcesses.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                if (gameName != null && name.Equals(gameName, StringComparison.OrdinalIgnoreCase)) continue;
+                totals[name] = totals.GetValueOrDefault(name) + p.WorkingSet64 / 1048576.0;
+            }
+            catch { }
+        }
+
+        HeavyList.ItemsSource = totals
+            .Where(t => t.Value >= 40)
+            .OrderByDescending(t => t.Value)
+            .Take(15)
+            .Select(t => new HeavyProc { Name = t.Key, MemMb = t.Value })
+            .ToList();
+    }
+
+    private void CloseHeavy_Click(object sender, RoutedEventArgs e)
+    {
+        var chosen = HeavyList.Items.OfType<HeavyProc>().Where(h => h.Selected).ToList();
+        if (chosen.Count == 0) return;
+
+        var answer = MessageBox.Show(
+            Loc.T("Ces applications vont être fermées :") + "\n\n" + string.Join("\n", chosen.Select(c => c.Name)) + "\n\n" + Loc.T("Continuer ?"),
+            Loc.T("Processus"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        int closed = 0;
+        foreach (var h in chosen) closed += CloseByName(h.Name);
+        HeavyStatus.Text = string.Format(Loc.T("{0} processus fermé(s)"), closed);
+        RefreshHeavy();
+    }
+
+    /// <summary>Ferme poliment les fenêtres du programme ; sans fenêtre, termine le processus.</summary>
+    private static int CloseByName(string name)
+    {
+        int count = 0;
+        var procs = Process.GetProcessesByName(name);
+        bool hasWindow = procs.Any(p => { try { return p.MainWindowHandle != IntPtr.Zero; } catch { return false; } });
+        foreach (var p in procs)
+        {
+            try
+            {
+                if (hasWindow) { if (p.MainWindowHandle != IntPtr.Zero && p.CloseMainWindow()) count++; }
+                else { p.Kill(); count++; }
+            }
+            catch { }
+        }
+        return count;
     }
 
     // ---------- Mode sécurisé ----------
@@ -682,6 +869,13 @@ public class Game
     public bool Power { get; set; } = true;
     public bool Priority { get; set; }
     public bool Close { get; set; }
+    public bool GameMode { get; set; } = true;
+    public bool Dvr { get; set; }
+    public bool Fx { get; set; }
+    public bool ApplyRes { get; set; }
+    public int ResW { get; set; }
+    public int ResH { get; set; }
+    public int ResHz { get; set; }
     public override string ToString() => Name;
 }
 
@@ -697,4 +891,12 @@ public class ProcessItem
 public class AppSettings
 {
     public string Language { get; set; } = "en";
+}
+
+public class HeavyProc
+{
+    public string Name { get; set; } = "";
+    public double MemMb { get; set; }
+    public bool Selected { get; set; }
+    public string MemText => Loc.V($"{MemMb:0} Mo");
 }
