@@ -39,15 +39,23 @@ public partial class CrosshairWindow : Window
         Left = (SystemParameters.PrimaryScreenWidth - size) / 2;
         Top = (SystemParameters.PrimaryScreenHeight - size) / 2;
         Surface.Opacity = opacity;
-        Surface.Children.Clear();
+        CrosshairRenderer.Fill(Surface, shape, size, thickness, color);
+    }
+}
 
+/// <summary>Dessine un crosshair dans un Canvas (utilisé par la fenêtre à l'écran et par l'aperçu).</summary>
+public static class CrosshairRenderer
+{
+    public static void Fill(Canvas surface, string shape, double size, double thickness, Color color)
+    {
+        surface.Children.Clear();
         double c = size / 2.0;
         var fg = new SolidColorBrush(color);
 
         void Seg(double x1, double y1, double x2, double y2)
         {
-            Surface.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = Brushes.Black, StrokeThickness = thickness + 2, Opacity = 0.6 });
-            Surface.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = fg, StrokeThickness = thickness });
+            surface.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = Brushes.Black, StrokeThickness = thickness + 2, Opacity = 0.6 });
+            surface.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = fg, StrokeThickness = thickness });
         }
 
         void Dot(double d)
@@ -55,7 +63,7 @@ public partial class CrosshairWindow : Window
             var e = new Ellipse { Width = d, Height = d, Fill = fg, Stroke = Brushes.Black, StrokeThickness = 1 };
             Canvas.SetLeft(e, c - d / 2);
             Canvas.SetTop(e, c - d / 2);
-            Surface.Children.Add(e);
+            surface.Children.Add(e);
         }
 
         void Ring(double d)
@@ -66,7 +74,7 @@ public partial class CrosshairWindow : Window
             {
                 Canvas.SetLeft(e, c - d / 2);
                 Canvas.SetTop(e, c - d / 2);
-                Surface.Children.Add(e);
+                surface.Children.Add(e);
             }
         }
 

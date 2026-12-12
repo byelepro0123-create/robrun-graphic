@@ -47,8 +47,11 @@ public static class ColorService
         finally { ReleaseDC(IntPtr.Zero, dc); }
     }
 
+    /// <summary>Saturation, luminosité et contraste de tout l'écran (matrice de couleurs Windows).</summary>
     /// <param name="saturation">1 = normal, 0 = noir et blanc, 2 = très saturé</param>
-    public static bool SetSaturation(double saturation)
+    /// <param name="brightness">-0.2 à +0.2, 0 = normal</param>
+    /// <param name="contrast">1 = normal</param>
+    public static bool SetEffect(double saturation, double brightness, double contrast)
     {
         try
         {
@@ -56,13 +59,16 @@ public static class ColorService
             if (!_magReady) return false;
 
             float s = (float)saturation;
-            const float lr = 0.2126f, lg = 0.7152f, lb = 0.0722f;
+            float c = (float)contrast;
+            float off = (float)(0.5 - 0.5 * contrast + brightness);
+            float[] lum = { 0.2126f, 0.7152f, 0.0722f };
+
             var m = new float[25];
-            float[] lum = { lr, lg, lb };
             for (int row = 0; row < 3; row++)
                 for (int col = 0; col < 3; col++)
-                    m[row * 5 + col] = (1 - s) * lum[row] + (row == col ? s : 0);
-            m[18] = 1f; // alpha
+                    m[row * 5 + col] = c * ((1 - s) * lum[row] + (row == col ? s : 0));
+            m[18] = 1f;                 // alpha
+            m[20] = m[21] = m[22] = off; // décalage (luminosité)
             m[24] = 1f;
             var effect = new MagColorEffect { Transform = m };
             return MagSetFullscreenColorEffect(ref effect);
@@ -73,7 +79,7 @@ public static class ColorService
     public static void Reset()
     {
         SetRamp(1, 0, 1);
-        SetSaturation(1);
+        SetEffect(1, 0, 1);
         try { if (_magReady) { MagUninitialize(); _magReady = false; } } catch { }
     }
 }

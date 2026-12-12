@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         if (_games.Count > 0) GamesList.SelectedIndex = 0;
         RefreshRunning();
         ApplySafeMode();
+        UpdateCross();
 
         _monitor = new HardwareMonitor();
         await Task.Run(() => _monitor.Start());
@@ -325,6 +326,14 @@ public partial class MainWindow : Window
     }
 
     // ---------- Mode sécurisé ----------
+    private void DisableSafe_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(
+            "Certains anti-triche sanctionnent un crosshair, des couleurs modifiées ou une action sur le processus du jeu. Désactiver le mode sécurisé ?",
+            "Mode sécurisé", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer == MessageBoxResult.Yes) TogSafe.IsChecked = false;
+    }
+
     private void Safe_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
@@ -334,6 +343,8 @@ public partial class MainWindow : Window
     private void ApplySafeMode()
     {
         bool safe = TogSafe.IsChecked == true;
+        SafeBannerColors.Visibility = safe ? Visibility.Visible : Visibility.Collapsed;
+        SafeBannerCross.Visibility = safe ? Visibility.Visible : Visibility.Collapsed;
         TogPriority.IsEnabled = !safe;
         CrossToggle.IsEnabled = !safe;
         foreach (var s in new[] { SatSlider, GammaSlider, BriSlider, ConSlider }) s.IsEnabled = !safe;
@@ -359,8 +370,8 @@ public partial class MainWindow : Window
         BriText.Text = $"{BriSlider.Value:0} %";
         ConText.Text = $"{ConSlider.Value:0} %";
 
-        bool a = ColorService.SetSaturation(SatSlider.Value / 100);
-        bool b = ColorService.SetRamp(GammaSlider.Value / 100, BriSlider.Value / 100, ConSlider.Value / 100);
+        bool a = ColorService.SetEffect(SatSlider.Value / 100, BriSlider.Value / 100, ConSlider.Value / 100);
+        bool b = ColorService.SetRamp(GammaSlider.Value / 100, 0, 1);
         ColorNote.Text = (a && b) ? ColorNoteDefault : "Windows a refusé un des réglages (valeur trop extrême ?).";
     }
 
@@ -385,18 +396,26 @@ public partial class MainWindow : Window
         ThickText.Text = $"{CrossThick.Value:0}";
         OpaText.Text = $"{CrossOpacity.Value:0} %";
 
+        var colorRadio = new[] { ColGreen, ColRed, ColCyan, ColWhite, ColYellow }.First(r => r.IsChecked == true);
+        var color = (Color)ColorConverter.ConvertFromString((string)colorRadio.Tag);
+        var shape = ShapeDot.IsChecked == true ? "dot" : ShapeRing.IsChecked == true ? "ring" : "cross";
+        double size = CrossSize.Value, thick = CrossThick.Value, opacity = CrossOpacity.Value / 100;
+
+        // Aperçu dans l'application (toujours affiché)
+        PreviewCross.Width = size;
+        PreviewCross.Height = size;
+        PreviewCross.Opacity = opacity;
+        CrosshairRenderer.Fill(PreviewCross, shape, size, thick, color);
+
+        // Crosshair à l'écran (seulement si activé)
         if (CrossToggle.IsChecked != true)
         {
             _cross?.Hide();
             return;
         }
 
-        var colorRadio = new[] { ColGreen, ColRed, ColCyan, ColWhite, ColYellow }.First(r => r.IsChecked == true);
-        var color = (Color)ColorConverter.ConvertFromString((string)colorRadio.Tag);
-        var shape = ShapeDot.IsChecked == true ? "dot" : ShapeRing.IsChecked == true ? "ring" : "cross";
-
         _cross ??= new CrosshairWindow();
-        _cross.Draw(shape, (int)CrossSize.Value, CrossThick.Value, color, CrossOpacity.Value / 100);
+        _cross.Draw(shape, (int)size, thick, color, opacity);
         if (!_cross.IsVisible) _cross.Show();
     }
 }
