@@ -402,10 +402,11 @@ public partial class MainWindow : Window
         double size = CrossSize.Value, thick = CrossThick.Value, opacity = CrossOpacity.Value / 100;
 
         // Aperçu dans l'application (toujours affiché)
-        PreviewCross.Width = size;
-        PreviewCross.Height = size;
+        const double k = 0.6;
+        PreviewCross.Width = size * k;
+        PreviewCross.Height = size * k;
         PreviewCross.Opacity = opacity;
-        CrosshairRenderer.Fill(PreviewCross, shape, size, thick, color);
+        CrosshairRenderer.Fill(PreviewCross, shape, size * k, Math.Max(1, thick * k), color);
 
         // Crosshair à l'écran (seulement si activé)
         if (CrossToggle.IsChecked != true)
