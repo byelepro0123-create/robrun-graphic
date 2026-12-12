@@ -349,20 +349,9 @@ public partial class MainWindow : Window
 
     private void RefreshRunning()
     {
-        var items = new List<ProcessItem>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in Process.GetProcesses())
-        {
-            try
-            {
-                if (p.MainWindowHandle == IntPtr.Zero || string.IsNullOrWhiteSpace(p.MainWindowTitle)) continue;
-                if (IgnoredProcesses.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) continue;
-                if (!seen.Add(p.ProcessName)) continue;
-                items.Add(new ProcessItem { Name = p.ProcessName, Title = p.MainWindowTitle });
-            }
-            catch { }
-        }
-        RunningList.ItemsSource = items.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        RunningList.ItemsSource = TaskbarWindows.GetApps(IgnoredProcesses)
+            .Select(app => new ProcessItem { Name = app.ProcessName, Title = app.Title, Icon = app.Icon })
+            .ToList();
     }
 
     private void RefreshRunning_Click(object sender, RoutedEventArgs e) => RefreshRunning();
@@ -700,6 +689,8 @@ public class ProcessItem
 {
     public string Name { get; set; } = "";
     public string Title { get; set; } = "";
+    public System.Windows.Media.ImageSource Icon { get; set; }
+    public string Display => string.IsNullOrWhiteSpace(Title) ? Name : Title;
     public override string ToString() => string.IsNullOrWhiteSpace(Title) ? Name : $"{Title}  ({Name})";
 }
 

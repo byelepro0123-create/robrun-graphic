@@ -72,7 +72,7 @@
                                 <Button Content="Actualiser" Style="{StaticResource OutlineBtn}" Click="RefreshRunning_Click"/>
                                 <Button Content="Ajouter à mes jeux" Style="{StaticResource AccentBtn}" Margin="8,0,0,0" Click="AddGame_Click"/>
                             </StackPanel>
-                            <ListBox x:Name="RunningList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ListItem}"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+                            <ListBox x:Name="RunningList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ListItem}"><ListBox.ItemTemplate><DataTemplate><DockPanel><Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
                         </DockPanel>
                     </Border>
                 </Grid>
