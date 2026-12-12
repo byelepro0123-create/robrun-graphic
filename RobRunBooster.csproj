@@ -8,8 +8,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RobRunBooster</AssemblyName>
     <RootNamespace>RobRunBooster</RootNamespace>
-<ApplicationIcon>icone-robrun.ico</ApplicationIcon>
+    <ApplicationIcon>icone-robrun.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="bg-desert.png" />
+    <Resource Include="bg-night.png" />
+    <Resource Include="bg-gris.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.0" />

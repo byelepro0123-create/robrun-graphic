@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         if (_games.Count > 0) GamesList.SelectedIndex = 0;
         RefreshRunning();
         ApplySafeMode();
+        Bg_Changed(null, null);
         UpdateCross();
 
         _monitor = new HardwareMonitor();
@@ -388,25 +389,53 @@ public partial class MainWindow : Window
     private void Cross_Changed(object sender, RoutedEventArgs e) => UpdateCross();
     private void CrossSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => UpdateCross();
 
+    private CrosshairSettings ReadCrosshair()
+    {
+        var shape = ShapeDot.IsChecked == true ? "dot"
+                  : ShapeRing.IsChecked == true ? "ring"
+                  : ShapeSquare.IsChecked == true ? "square"
+                  : ShapeX.IsChecked == true ? "x"
+                  : ShapeChevron.IsChecked == true ? "chevron" : "cross";
+        return new CrosshairSettings
+        {
+            Shape = shape,
+            Length = CrossSize.Value,
+            Gap = CrossGap.Value,
+            Thickness = CrossThick.Value,
+            OutlineThickness = CrossOutline.Value,
+            DotSize = CrossDot.Value,
+            TStyle = CrossT.IsChecked == true,
+            Color = Color.FromRgb((byte)ColR.Value, (byte)ColG.Value, (byte)ColB.Value),
+            Opacity = CrossOpacity.Value / 100,
+            OffsetX = CrossOffX.Value,
+            OffsetY = CrossOffY.Value
+        };
+    }
+
     private void UpdateCross()
     {
         if (!IsLoaded) return;
 
         SizeText.Text = $"{CrossSize.Value:0}";
+        GapText.Text = $"{CrossGap.Value:0}";
         ThickText.Text = $"{CrossThick.Value:0}";
+        OutText.Text = CrossOutline.Value == 0 ? "aucun" : $"{CrossOutline.Value:0}";
+        DotText.Text = CrossDot.Value == 0 ? "aucun" : $"{CrossDot.Value:0}";
+        RText.Text = $"{ColR.Value:0}";
+        GText.Text = $"{ColG.Value:0}";
+        BText.Text = $"{ColB.Value:0}";
         OpaText.Text = $"{CrossOpacity.Value:0} %";
+        OffXText.Text = $"{CrossOffX.Value:0}";
+        OffYText.Text = $"{CrossOffY.Value:0}";
 
-        var colorRadio = new[] { ColGreen, ColRed, ColCyan, ColWhite, ColYellow }.First(r => r.IsChecked == true);
-        var color = (Color)ColorConverter.ConvertFromString((string)colorRadio.Tag);
-        var shape = ShapeDot.IsChecked == true ? "dot" : ShapeRing.IsChecked == true ? "ring" : "cross";
-        double size = CrossSize.Value, thick = CrossThick.Value, opacity = CrossOpacity.Value / 100;
+        var s = ReadCrosshair();
+        ColorSwatch.Background = new SolidColorBrush(s.Color);
 
-        // Aperçu dans l'application (toujours affiché)
+        // Aperçu dans l'application (toujours affiché, un peu réduit)
         const double k = 0.6;
-        PreviewCross.Width = size * k;
-        PreviewCross.Height = size * k;
-        PreviewCross.Opacity = opacity;
-        CrosshairRenderer.Fill(PreviewCross, shape, size * k, Math.Max(1, thick * k), color);
+        CrosshairRenderer.Fill(PreviewCross, s, k);
+        PreviewCross.Opacity = s.Opacity;
+        PreviewCross.RenderTransform = new TranslateTransform(s.OffsetX * k, s.OffsetY * k);
 
         // Crosshair à l'écran (seulement si activé)
         if (CrossToggle.IsChecked != true)
@@ -416,8 +445,70 @@ public partial class MainWindow : Window
         }
 
         _cross ??= new CrosshairWindow();
-        _cross.Draw(shape, (int)size, thick, color, opacity);
+        _cross.Draw(s);
         if (!_cross.IsVisible) _cross.Show();
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        var col = (Color)ColorConverter.ConvertFromString((string)((Button)sender).Tag);
+        ColR.Value = col.R;
+        ColG.Value = col.G;
+        ColB.Value = col.B;
+    }
+
+    private void ResetCross_Click(object sender, RoutedEventArgs e)
+    {
+        ShapeCross.IsChecked = true;
+        CrossT.IsChecked = false;
+        CrossSize.Value = 8;
+        CrossGap.Value = 4;
+        CrossThick.Value = 2;
+        CrossOutline.Value = 1;
+        CrossDot.Value = 0;
+        ColR.Value = 61; ColG.Value = 220; ColB.Value = 151;
+        CrossOpacity.Value = 100;
+        CrossOffX.Value = 0;
+        CrossOffY.Value = 0;
+        UpdateCross();
+    }
+
+    // ---------- Fond de l'aperçu ----------
+    private void Bg_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var file = BgNight.IsChecked == true ? "bg-night.png" : BgGray.IsChecked == true ? "bg-gris.png" : "bg-desert.png";
+        try
+        {
+            PreviewImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + file, UriKind.Absolute));
+        }
+        catch { PreviewImage.Source = null; }
+    }
+
+    private void ChooseImage_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choisis une capture d'écran de ton jeu",
+            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            var bi = new System.Windows.Media.Imaging.BitmapImage();
+            bi.BeginInit();
+            bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bi.UriSource = new Uri(dlg.FileName);
+            bi.EndInit();
+            PreviewImage.Source = bi;
+            BgDesert.IsChecked = false;
+            BgNight.IsChecked = false;
+            BgGray.IsChecked = false;
+        }
+        catch
+        {
+            MessageBox.Show("Impossible de charger cette image.", "Aperçu", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 }
 
