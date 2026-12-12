@@ -16,7 +16,7 @@
                 <TextBlock x:Name="DetectedText" DockPanel.Dock="Bottom" Text="Aucun jeu détecté" Style="{StaticResource Label}" Margin="12,0,0,0" TextWrapping="Wrap"/>
                 <StackPanel>
                     <TextBlock Text="GameBoost" FontSize="16" FontWeight="Bold" Margin="12,0,0,24"/>
-                    <RadioButton x:Name="NavDash" GroupName="nav" Style="{StaticResource NavBtn}" IsChecked="True" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconHome}"/><TextBlock Text="Tableau de bord" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavGames" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconGame}"/><TextBlock Text="Mes jeux" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavBoost" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconBolt}"/><TextBlock Text="Boost FPS" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavColors" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconSun}"/><TextBlock Text="Couleurs" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavCross" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconTarget}"/><TextBlock Text="Crosshair" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconGear}"/><TextBlock Text="Réglages" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="NavDash" GroupName="nav" Style="{StaticResource NavBtn}" IsChecked="True" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconHome}"/><TextBlock Text="Tableau de bord" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavGames" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconGame}"/><TextBlock Text="Mes jeux" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavBoost" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconBolt}"/><TextBlock Text="Boost FPS" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavColors" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconSun}"/><TextBlock Text="Couleurs" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavRes" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconScreen}"/><TextBlock Text="Résolution" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavCross" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconTarget}"/><TextBlock Text="Crosshair" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton><RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavBtn}" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><Control Style="{StaticResource Icon}" Tag="{StaticResource IconGear}"/><TextBlock Text="Réglages" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel></RadioButton>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -100,6 +100,53 @@
                 <TextBlock x:Name="ColorNote" Style="{StaticResource RowDesc}" Margin="4,10,0,0"
                            Text="Marche avec le jeu en mode fenêtré sans bordure. Les couleurs reviennent à la normale quand tu fermes l'application."/>
             </StackPanel>
+
+            <Grid x:Name="PageRes" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Résolution" Style="{StaticResource PageTitle}" Margin="0,0,0,14"/>
+                <Border x:Name="ConfirmBanner" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource SettingRow}" Background="#2D3A52" BorderBrush="{StaticResource Accent}" Margin="0,0,0,12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                            <Button Content="Annuler" Style="{StaticResource OutlineBtn}" Click="RevertRes_Click"/>
+                            <Button Content="Garder" Style="{StaticResource AccentBtn}" Margin="8,0,0,0" Click="KeepRes_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ConfirmText" Style="{StaticResource RowDesc}" Margin="0" VerticalAlignment="Center" Foreground="{StaticResource Text}" Text=""/>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource SettingRow}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Control Style="{StaticResource Icon}" Tag="{StaticResource IconScreen}" Margin="0,0,16,0"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource RowTitle}" Text="Résolution actuelle"/>
+                            <TextBlock Style="{StaticResource RowDesc}" Text="Écran principal"/>
+                        </StackPanel>
+                        <TextBlock x:Name="CurrentResText" Grid.Column="2" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Text}" Text="—"/>
+                    </Grid>
+                </Border>
+                <Border Grid.Row="3" Style="{StaticResource CardBorder}" Margin="0,6,0,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Modes disponibles" Margin="0,0,0,8"/>
+                        <ListBox x:Name="ModesList" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" FontSize="14"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource ListItem}"/>
+                    </DockPanel>
+                </Border>
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="Appliquer" Style="{StaticResource AccentBtn}" Click="ApplyRes_Click"/>
+                    <Button Content="Rétablir la résolution d'origine" Style="{StaticResource OutlineBtn}" Margin="8,0,0,0" Click="RestoreRes_Click"/>
+                    <TextBlock Style="{StaticResource RowDesc}" Margin="16,0,0,0" VerticalAlignment="Center" Text="Seuls les modes pris en charge par ton écran sont proposés."/>
+                </StackPanel>
+            </Grid>
 
             <Grid x:Name="PageCross" Visibility="Collapsed">
                 <Grid.RowDefinitions>

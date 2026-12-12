@@ -23,6 +23,10 @@ public partial class MainWindow : Window
     private bool _busy;
     private bool _syncing;
 
+    private DisplayMode _originalMode, _previousMode;
+    private DispatcherTimer _revertTimer;
+    private int _revertLeft;
+
     private readonly ObservableCollection<Game> _games = new();
     private static readonly string GamesFile = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBoost", "games.json");
@@ -123,6 +127,8 @@ public partial class MainWindow : Window
         if (_games.Count > 0) GamesList.SelectedIndex = 0;
         RefreshRunning();
         ApplySafeMode();
+        _originalMode = ResolutionService.GetCurrent();
+        LoadModes();
         Bg_Changed(null, null);
         UpdateCross();
 
@@ -137,6 +143,7 @@ public partial class MainWindow : Window
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         _timer?.Stop();
+        if (_revertTimer != null && _revertTimer.IsEnabled) RevertRes();
         _cross?.Close();
         ColorService.Reset();
         _monitor?.Dispose();
@@ -173,6 +180,7 @@ public partial class MainWindow : Window
         PageGames.Visibility = NavGames.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBoost.Visibility = NavBoost.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageColors.Visibility = NavColors.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageRes.Visibility = NavRes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageCross.Visibility = NavCross.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -383,6 +391,76 @@ public partial class MainWindow : Window
         BriSlider.Value = 0;
         ConSlider.Value = 100;
         ApplyColors();
+    }
+
+    // ---------- Résolution ----------
+    private void LoadModes()
+    {
+        var modes = ResolutionService.GetModes();
+        ModesList.ItemsSource = modes;
+        var cur = ResolutionService.GetCurrent();
+        CurrentResText.Text = cur == null ? "—" : cur.ToString();
+        var match = modes.FirstOrDefault(m => m.SameAs(cur));
+        if (match != null) ModesList.SelectedItem = match;
+    }
+
+    private void ApplyRes_Click(object sender, RoutedEventArgs e)
+    {
+        if (ModesList.SelectedItem is not DisplayMode mode) return;
+        var current = ResolutionService.GetCurrent();
+        if (mode.SameAs(current)) return;
+
+        if (!ResolutionService.Apply(mode, out var error))
+        {
+            MessageBox.Show("Windows a refusé ce mode : " + error, "Résolution", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        _previousMode = current;
+        CurrentResText.Text = mode.ToString();
+        _revertLeft = 15;
+        ConfirmText.Text = $"Résolution changée. Garder ce réglage ? Retour automatique dans {_revertLeft} s.";
+        ConfirmBanner.Visibility = Visibility.Visible;
+
+        _revertTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _revertTimer.Tick -= RevertTimer_Tick;
+        _revertTimer.Tick += RevertTimer_Tick;
+        _revertTimer.Start();
+    }
+
+    private void RevertTimer_Tick(object sender, EventArgs e)
+    {
+        _revertLeft--;
+        if (_revertLeft <= 0) { RevertRes(); return; }
+        ConfirmText.Text = $"Résolution changée. Garder ce réglage ? Retour automatique dans {_revertLeft} s.";
+    }
+
+    private void KeepRes_Click(object sender, RoutedEventArgs e)
+    {
+        _revertTimer?.Stop();
+        ConfirmBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void RevertRes_Click(object sender, RoutedEventArgs e) => RevertRes();
+
+    private void RevertRes()
+    {
+        _revertTimer?.Stop();
+        ConfirmBanner.Visibility = Visibility.Collapsed;
+        if (_previousMode != null) ResolutionService.Apply(_previousMode, out _);
+        var cur = ResolutionService.GetCurrent();
+        CurrentResText.Text = cur == null ? "—" : cur.ToString();
+    }
+
+    private void RestoreRes_Click(object sender, RoutedEventArgs e)
+    {
+        _revertTimer?.Stop();
+        ConfirmBanner.Visibility = Visibility.Collapsed;
+        if (_originalMode == null) return;
+        if (!ResolutionService.Apply(_originalMode, out var error))
+            MessageBox.Show("Windows a refusé ce mode : " + error, "Résolution", MessageBoxButton.OK, MessageBoxImage.Warning);
+        var cur = ResolutionService.GetCurrent();
+        CurrentResText.Text = cur == null ? "—" : cur.ToString();
     }
 
     // ---------- Crosshair ----------
